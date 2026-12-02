@@ -1,6 +1,6 @@
 # BongoCat 🐱
 
-> MicroPython project for **Seeed Studio XIAO ESP32C3** with 0.96" OLED display and TTP223 capacitive touch sensors.
+> C/C++ (Arduino) & MicroPython project for **Seeed Studio XIAO ESP32C3** with 0.96" OLED display and TTP223 capacitive touch sensors.
 
 ---
 
@@ -43,17 +43,25 @@ D2 / GPIO4 ──IO──  Touch TOP
 ```
 bongoMicroPyCat/
 ├── firmware/
-│   └── micropython/
-│       ├── boot.py          ← WiFi AP + WebREPL (remote upload)
-│       ├── main.py          ← Entry point, game selector
-│       ├── config.py        ← All pin assignments + settings
-│       ├── common.py        ← LED, exception handler
-│       ├── images.py        ← Bitmap frames (bytearray)
+│   ├── arduino/                  ← C/C++ firmware (recommended: PROGMEM bitmaps, 5 games, OTA, deep sleep)
+│   │   ├── platformio.ini        ← PlatformIO config (USB & OTA environments)
+│   │   └── bongoCat/
+│   │       ├── bongoCat.ino      ← Main loop, game selector, idle sleep
+│   │       └── src/
+│   │           ├── config.h      ← Pin assignments, OTA & sleep settings
+│   │           ├── assets/bitmaps.h
+│   │           ├── hal/          ← TouchInput, OtaManager, PowerManager
+│   │           └── games/        ← BongoCat, DinoRun, Pong, FlappyBird, Snake
+│   └── micropython/              ← Legacy MicroPython firmware
+│       ├── boot.py
+│       ├── main.py
+│       ├── config.py
+│       ├── common.py
+│       ├── images.py
 │       ├── lib/
-│       │   └── ssd1306.py   ← Display driver
 │       └── games/
 │           ├── __init__.py
-│           └── bongo_cat.py ← BongoCat game class
+│           └── bongo_cat.py
 │
 ├── enclosure/
 │   ├── v1/                  ← Original ESP32-C3 Mini enclosure
@@ -62,10 +70,48 @@ bongoMicroPyCat/
 │
 ├── images/                  ← Source PNG frames
 ├── tools/
-│   ├── png_to_bitmap.py     ← Convert PNG → images.py bytearray
-│   └── flash.sh             ← One-click flash via esptool + mpremote
+│   ├── png_to_bitmap.py     ← Convert PNG → MicroPython bytearray or C PROGMEM array
+│   ├── flash_c.ps1          ← PlatformIO build/upload (Windows)
+│   ├── flash_c.sh           ← PlatformIO build/upload (Linux/macOS)
+│   └── flash.sh             ← MicroPython flash via esptool + mpremote
 └── README.md
 ```
+
+---
+
+## C / Arduino Firmware (Recommended)
+
+### Build & Flash via PlatformIO
+
+```bash
+# USB upload
+./tools/flash_c.sh              # Linux/macOS
+.\tools\flash_c.ps1             # Windows
+
+# Wireless OTA upload (connect to WiFi: BongoCat / bongocat123)
+./tools/flash_c.sh --ota
+.\tools\flash_c.ps1 -Ota
+```
+
+Or open `firmware/arduino/bongoCat/bongoCat.ino` in Arduino IDE with the **Seeed XIAO ESP32C3** board selected and `Adafruit SSD1306` + `Adafruit GFX Library` installed.
+
+### Wireless Browser OTA (C Firmware)
+
+1. Power on the device (OTA AP stays active for `OTA_AP_TIMEOUT_MS`, default 3 minutes)
+2. Connect to WiFi `BongoCat` / `bongocat123`
+3. Open `http://192.168.4.1/` and upload the compiled `.bin`
+
+### Included Games & Controls
+
+Hold **Left + Top** for 2 seconds (at boot or anytime in-game) to open the game selector (`L` = prev, `R` = next, `Top` = confirm):
+
+- **Bongo Cat** — `L`/`R` paws, `Top` taps both paws
+- **Dino Run** — `L`/`Top` jump, `R` duck
+- **Pong** — `L` up, `R` down, `Top` reset
+- **Flappy Bird** — `L`/`R`/`Top` flap
+- **Snake** — `L` turn left, `R` turn right
+
+After OTA AP timeout and `IDLE_SLEEP_TIMEOUT_MS` (default 60 s) of inactivity, the device enters ESP32-C3 deep sleep and wakes on any touch pad.
 
 ---
 
