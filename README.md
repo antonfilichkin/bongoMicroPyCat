@@ -1,4 +1,4 @@
-# BongoCat 🐱
+w# BongoCat 🐱
 
 > C/C++ (Arduino) & MicroPython project for **Seeed Studio XIAO ESP32C3** with 0.96" OLED display and TTP223 capacitive touch sensors.
 
@@ -16,6 +16,10 @@
 | Battery | LiPo 502030 ~200 mAh | Directly to XIAO BAT+ / GND pads |
 
 ### Wiring
+
+![BongoCat wiring diagram](docs/wiring.svg)
+
+Full wiring sheet with connection list and pre-power checklist: [`docs/wiring.html`](docs/wiring.html) (open locally in a browser).
 
 ```
 XIAO ESP32C3        OLED (SSD1306)
