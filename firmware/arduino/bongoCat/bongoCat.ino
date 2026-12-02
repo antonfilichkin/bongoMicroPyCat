@@ -14,6 +14,11 @@
 #include "src/games/FlappyBirdGame.h"
 #include "src/games/SnakeGame.h"
 
+// Explicit prototypes keep the .ino preprocessor from inserting them
+// inside the anonymous namespace below.
+void setup();
+void loop();
+
 namespace {
 Adafruit_SSD1306 gDisplay(DISPLAY_WIDTH, DISPLAY_HEIGHT, &Wire, -1);
 TouchState       gTouch;
