@@ -13,7 +13,9 @@ struct TouchChannel {
 
     void begin(int gpio) {
         pin = gpio;
-        pinMode(pin, TOUCH_ACTIVE_HIGH ? INPUT : INPUT_PULLUP);
+        // Pull-down keeps an unconnected/unplugged TTP223 input from floating
+        // into phantom touches; the TTP223's push-pull output overrides it.
+        pinMode(pin, TOUCH_ACTIVE_HIGH ? INPUT_PULLDOWN : INPUT_PULLUP);
         pressed = readRaw();
         rawLast = pressed;
         justPressed = false;
