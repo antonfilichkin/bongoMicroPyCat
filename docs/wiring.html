@@ -10,11 +10,11 @@
 <style>
 /* VOICE work: a bench reference you keep open while soldering
    IDEA the wiring sheet printed in a module's datasheet, wires in their real colours
-   PICTURE the XIAO drawn as a board with every wire routed to OLED, 3 touch pads and the LiPo
-   COLOUR white (night: deep board green-black), 3V3 red, GND ink, touch cobalt, I2C amber
+   PICTURE the XIAO drawn as a board with every wire routed to OLED, 4 touch pads, divider and LiPo
+   COLOUR white (night: deep board green-black), 3V3 red, GND ink, touch cobalt, I2C amber, sense violet
    TYPE Space Grotesk title, Inter text, JetBrains Mono as silkscreen on the drawing
    LAYOUT title, then the diagram full width, then table beside checklist; stacked on a phone */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1210);--ink:light-dark(#121614,#e7ece9);--dim:light-dark(#5b645f,#9aa59f);--rule:light-dark(#dfe5e1,#26302b);--panel:light-dark(#f3f6f4,#151c18);--v33:light-dark(#d4202f,#ff5a5f);--gnd:light-dark(#121614,#cfd6d2);--sig:light-dark(#1747c8,#7aa2ff);--i2c:light-dark(#c27200,#f2b33d);--opt:light-dark(#7a6a2a,#c9b36a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1210);--ink:light-dark(#121614,#e7ece9);--dim:light-dark(#5b645f,#9aa59f);--rule:light-dark(#dfe5e1,#26302b);--panel:light-dark(#f3f6f4,#151c18);--v33:light-dark(#d4202f,#ff5a5f);--gnd:light-dark(#121614,#cfd6d2);--sig:light-dark(#1747c8,#7aa2ff);--i2c:light-dark(#c27200,#f2b33d);--sen:light-dark(#7b3fc4,#c59cff)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -24,7 +24,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-s
 .wrap{max-width:1240px;margin:0 auto}
 h1{font:600 clamp(32px,5vw,48px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
 h2{font:600 22px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 12px}
-.lede{margin:0;max-width:62ch;color:var(--dim)}
+.lede{margin:0;max-width:66ch;color:var(--dim)}
 .lede b{color:var(--ink)}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:16px 0 0;padding:0;list-style:none;font-size:14px}
 .key li{display:flex;align-items:center;gap:8px;white-space:nowrap}
@@ -38,7 +38,7 @@ svg .s{font-size:11px}
 svg .t{font-family:Inter,sans-serif;font-weight:600;font-size:13px}
 svg .n{font-family:Inter,sans-serif;font-size:12px;fill:var(--dim)}
 svg .w{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
-.v33{stroke:var(--v33)}.gnd{stroke:var(--gnd)}.sig{stroke:var(--sig)}.i2c{stroke:var(--i2c)}.opt{stroke:var(--opt);stroke-dasharray:6 5}
+.v33{stroke:var(--v33)}.gnd{stroke:var(--gnd)}.sig{stroke:var(--sig)}.i2c{stroke:var(--i2c)}.sen{stroke:var(--sen)}
 .dv33{fill:var(--v33)}.dgnd{fill:var(--gnd)}
 .mod{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
 .pad{fill:#c9a24a}
@@ -63,63 +63,94 @@ ol li b{display:block}
 <body>
 <section class="band"><div class="wrap">
   <h1>BongoCat wiring</h1>
-  <p class="lede">Seeed XIAO ESP32C3 with a 0.96″ SSD1306 OLED, three TTP223 touch pads and a 502030 LiPo. <b>Every module runs from the XIAO's 3V3 pin</b>; pin numbers match <code>firmware/arduino/bongoCat/src/config.h</code>.</p>
+  <p class="lede">Seeed XIAO ESP32C3 with a 0.96″ SSD1306 OLED, four TTP223 touch pads, a battery-sense divider and a protected 502030 LiPo. <b>Every module runs from the XIAO's 3V3 pin</b>; pin numbers match <code>firmware/arduino/bongoCat/src/config.h</code>.</p>
   <ul class="key">
-    <li><i style="background:var(--v33)"></i>3V3</li>
+    <li><i style="background:var(--v33)"></i>3V3 / BAT+</li>
     <li><i style="background:var(--gnd)"></i>GND</li>
     <li><i style="background:var(--sig)"></i>Touch signal</li>
     <li><i style="background:var(--i2c)"></i>I²C</li>
-    <li><i style="background:repeating-linear-gradient(90deg,var(--opt) 0 6px,transparent 6px 10px)"></i>Optional</li>
+    <li><i style="background:var(--sen)"></i>Battery sense</li>
   </ul>
 
   <figure class="diagram" style="margin-inline:0">
    <div class="scroll">
-   <svg viewBox="0 0 1000 600" role="img" aria-label="Wiring: 3V3 and GND rails feed the OLED and three TTP223 modules; TTP223 outputs go to D0, D1, D2; OLED SDA and SCL go to D4 and D5; the LiPo connects to the BAT pads on the underside; an optional LED on D10.">
-    <!-- power routes from XIAO to the rails -->
-    <path class="w v33" d="M630 238 H900 V24 H36 V420"/>
-    <path class="w gnd" d="M630 194 H880 V44 H60 V450"/>
-    <text x="906" y="132" class="s" style="fill:var(--v33)">3V3</text>
-    <text x="840" y="120" class="s">GND</text>
+   <svg viewBox="0 0 1000 640" role="img" aria-label="Wiring: 3V3 and GND rails feed the OLED and four TTP223 pads; Left and Right pads go to D1 and D3, Menu and Info pads to D7 and D10; OLED SDA and SCL go to D4 and D5; a 200k/200k divider from BAT+ to ground feeds D2; the LiPo connects to the BAT pads on the underside.">
+    <!-- power rails: right rails from the XIAO's 3V3/GND pins, carried over the top to the left rails -->
+    <path class="w v33" d="M964 397 V24 H36 V420"/>
+    <path class="w gnd" d="M940 431 V44 H60 V450"/>
+    <path class="w v33" d="M630 238 H934 A6 6 0 0 1 946 238 H964"/>
+    <path class="w gnd" d="M630 194 H940"/>
+    <circle cx="964" cy="238" r="4.5" class="dv33"/><circle cx="940" cy="194" r="4.5" class="dgnd"/>
+    <text x="970" y="140" class="s" style="fill:var(--v33)">3V3</text>
+    <text x="912" y="140" class="s">GND</text>
     <text x="12" y="70" class="s" style="fill:var(--v33)" transform="rotate(-90 12 70)">3V3 rail</text>
 
-    <!-- module VCC (hop over GND rail) and GND taps -->
+    <!-- left modules: VCC (hop over GND rail) and GND taps -->
     <g class="w v33">
      <path d="M130 100 H66 A6 6 0 0 0 54 100 H36"/>
-     <path d="M130 200 H66 A6 6 0 0 0 54 200 H36"/>
      <path d="M130 300 H66 A6 6 0 0 0 54 300 H36"/>
      <path d="M130 420 H66 A6 6 0 0 0 54 420 H36"/>
     </g>
-    <g class="w gnd">
-     <path d="M130 134 H60"/><path d="M130 234 H60"/><path d="M130 334 H60"/><path d="M130 450 H60"/>
+    <g class="w gnd"><path d="M130 134 H60"/><path d="M130 334 H60"/><path d="M130 450 H60"/></g>
+    <g class="dv33"><circle cx="36" cy="100" r="4.5"/><circle cx="36" cy="300" r="4.5"/></g>
+    <g class="dgnd"><circle cx="60" cy="134" r="4.5"/><circle cx="60" cy="334" r="4.5"/></g>
+
+    <!-- right modules: VCC (hop over GND rail) and GND taps -->
+    <g class="w v33">
+     <path d="M880 284 H934 A6 6 0 0 1 946 284 H964"/>
+     <path d="M880 397 H934 A6 6 0 0 1 946 397 H964"/>
     </g>
-    <g class="dv33"><circle cx="36" cy="100" r="4.5"/><circle cx="36" cy="200" r="4.5"/><circle cx="36" cy="300" r="4.5"/></g>
-    <g class="dgnd"><circle cx="60" cy="134" r="4.5"/><circle cx="60" cy="234" r="4.5"/><circle cx="60" cy="334" r="4.5"/></g>
+    <g class="w gnd"><path d="M880 318 H940"/><path d="M880 431 H940"/></g>
+    <circle cx="964" cy="284" r="4.5" class="dv33"/>
+    <circle cx="940" cy="318" r="4.5" class="dgnd"/>
 
     <!-- signal wires -->
-    <path class="w sig" d="M290 117 H420 V150 H450"/>
-    <path class="w sig" d="M290 217 H400 V194 H450"/>
-    <path class="w sig" d="M290 317 H380 V238 H450"/>
+    <path class="w sig" d="M290 117 H420 V194 H450"/>
+    <path class="w sig" d="M290 317 H400 V282 H450"/>
     <path class="w i2c" d="M290 440 H340 V326 H450"/>
     <path class="w i2c" d="M290 480 H360 V370 H450"/>
+    <path class="w sig" d="M720 301 H680 V282 H630"/>
+    <path class="w sig" d="M720 414 H630"/>
 
-    <!-- TTP223 modules -->
+    <!-- battery-sense divider: BAT+ -> 200k -> D2 -> 200k -> GND -->
+    <text x="300" y="174" text-anchor="middle" class="s" style="fill:var(--v33)">BAT+</text>
+    <path class="w v33" d="M300 180 V194"/>
+    <rect x="293" y="194" width="14" height="32" rx="2" fill="var(--bg)" stroke="var(--sen)" stroke-width="2"/>
+    <path class="w sen" d="M300 226 V238 H450"/>
+    <circle cx="300" cy="238" r="4.5" fill="var(--sen)"/>
+    <path class="w sen" d="M300 238 V246"/>
+    <rect x="293" y="246" width="14" height="26" rx="2" fill="var(--bg)" stroke="var(--sen)" stroke-width="2"/>
+    <path class="w gnd" d="M300 272 V278"/>
+    <path d="M288 278 H312 M292 283 H308 M297 288 H303" stroke="var(--gnd)" stroke-width="2"/>
+    <text x="314" y="214" class="s">200k</text>
+    <text x="314" y="263" class="s">200k</text>
+    <text x="130" y="226" class="t">Battery sense</text>
+    <text x="130" y="244" class="n">divider into D2 / A2</text>
+
+    <!-- touch pads -->
     <g>
-     <text x="130" y="76" class="t">Touch Left · TTP223</text>
+     <text x="130" y="76" class="t">Left pad · TTP223</text>
      <rect class="mod" x="130" y="84" width="160" height="66" rx="6"/>
      <circle cx="214" cy="117" r="17" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="214" cy="117" r="9" fill="currentColor" opacity=".18"/>
      <text x="138" y="104">VCC</text><text x="138" y="138">GND</text><text x="282" y="121" text-anchor="end">I/O</text>
     </g>
     <g>
-     <text x="130" y="176" class="t">Touch Right · TTP223</text>
-     <rect class="mod" x="130" y="184" width="160" height="66" rx="6"/>
-     <circle cx="214" cy="217" r="17" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="214" cy="217" r="9" fill="currentColor" opacity=".18"/>
-     <text x="138" y="204">VCC</text><text x="138" y="238">GND</text><text x="282" y="221" text-anchor="end">I/O</text>
-    </g>
-    <g>
-     <text x="130" y="276" class="t">Touch Top · TTP223</text>
+     <text x="130" y="276" class="t">Right pad · TTP223</text>
      <rect class="mod" x="130" y="284" width="160" height="66" rx="6"/>
      <circle cx="214" cy="317" r="17" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="214" cy="317" r="9" fill="currentColor" opacity=".18"/>
      <text x="138" y="304">VCC</text><text x="138" y="338">GND</text><text x="282" y="321" text-anchor="end">I/O</text>
+    </g>
+    <g>
+     <text x="720" y="260" class="t">Info pad · TTP223</text>
+     <rect class="mod" x="720" y="268" width="160" height="66" rx="6"/>
+     <circle cx="796" cy="301" r="17" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="796" cy="301" r="9" fill="currentColor" opacity=".18"/>
+     <text x="728" y="305">I/O</text><text x="872" y="288" text-anchor="end">VCC</text><text x="872" y="322" text-anchor="end">GND</text>
+    </g>
+    <g>
+     <text x="720" y="373" class="t">Menu pad · TTP223</text>
+     <rect class="mod" x="720" y="381" width="160" height="66" rx="6"/>
+     <circle cx="796" cy="414" r="17" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="796" cy="414" r="9" fill="currentColor" opacity=".18"/>
+     <text x="728" y="418">I/O</text><text x="872" y="401" text-anchor="end">VCC</text><text x="872" y="435" text-anchor="end">GND</text>
     </g>
 
     <!-- OLED -->
@@ -153,10 +184,10 @@ ol li b{display:block}
      <rect x="552" y="428" width="16" height="12" fill="none" stroke="#c9a24a" stroke-dasharray="3 2"/>
      <text x="520" y="422" text-anchor="middle" class="s">−</text><text x="560" y="422" text-anchor="middle" class="s">+</text>
      <!-- left pin labels -->
-     <text x="468" y="152">D0</text><text x="468" y="166" class="s">GPIO2</text>
+     <text x="468" y="152" class="off">D0</text><text x="468" y="166" class="s off">boot</text>
      <text x="468" y="196">D1</text><text x="468" y="210" class="s">GPIO3</text>
-     <text x="468" y="240">D2</text><text x="468" y="254" class="s">GPIO4</text>
-     <text x="468" y="284" class="off">D3</text>
+     <text x="468" y="240">D2</text><text x="468" y="254" class="s">A2</text>
+     <text x="468" y="284">D3</text><text x="468" y="298" class="s">GPIO5</text>
      <text x="468" y="328">D4</text><text x="468" y="342" class="s">SDA</text>
      <text x="468" y="372">D5</text><text x="468" y="386" class="s">SCL</text>
      <text x="468" y="416" class="off">D6</text>
@@ -165,35 +196,26 @@ ol li b{display:block}
      <text x="612" y="196" text-anchor="end">GND</text>
      <text x="612" y="240" text-anchor="end">3V3</text>
      <text x="612" y="284" text-anchor="end">D10</text><text x="612" y="298" text-anchor="end" class="s">GPIO10</text>
-     <text x="612" y="328" text-anchor="end" class="off">D9</text>
-     <text x="612" y="372" text-anchor="end" class="off">D8</text>
-     <text x="612" y="416" text-anchor="end" class="off">D7</text>
+     <text x="612" y="328" text-anchor="end" class="off">D9</text><text x="612" y="342" text-anchor="end" class="s off">boot</text>
+     <text x="612" y="372" text-anchor="end" class="off">D8</text><text x="612" y="386" text-anchor="end" class="s off">boot</text>
+     <text x="612" y="416" text-anchor="end">D7</text><text x="612" y="430" text-anchor="end" class="s">GPIO20</text>
     </g>
     <text x="640" y="154" class="n">5V: leave unconnected</text>
 
-    <!-- optional LED on D10 (active low) -->
-    <path class="w opt" d="M630 282 H680"/>
-    <rect x="680" y="273" width="46" height="18" rx="3" fill="none" stroke="var(--opt)" stroke-width="2"/>
-    <text x="703" y="266" text-anchor="middle" class="s" style="fill:var(--opt)">330 Ω</text>
-    <path class="w opt" d="M726 282 H756"/>
-    <path d="M756 282 L780 270 V294 Z" fill="none" stroke="var(--opt)" stroke-width="2"/>
-    <path d="M756 270 V294" stroke="var(--opt)" stroke-width="2.5"/>
-    <path class="w opt" d="M780 282 H820"/>
-    <text x="826" y="286" style="fill:var(--v33)">3V3</text>
-    <text x="680" y="318" class="n">Optional LED, lights when D10 is LOW</text>
-
     <!-- LiPo -->
-    <path class="w v33" d="M720 462 H560 V440"/>
-    <path class="w gnd" d="M720 496 H520 V440"/>
-    <text x="720" y="436" class="t">LiPo 502030 · 3.7 V</text>
-    <rect class="mod" x="720" y="446" width="200" height="66" rx="8"/>
-    <text x="732" y="467">+ red</text><text x="732" y="501">− black</text>
-    <text x="908" y="485" text-anchor="end" class="s" style="fill:var(--dim)">with protection PCB</text>
-    <text x="450" y="540" class="n">BAT+ / BAT− are pads on the XIAO's underside</text>
-    <text x="450" y="558" class="n">The XIAO charges the LiPo whenever USB is plugged in; deep sleep acts as "off"</text>
+    <path class="w v33" d="M720 524 H560 V440"/>
+    <path class="w gnd" d="M720 556 H520 V440"/>
+    <text x="640" y="516" text-anchor="middle" class="s" style="fill:var(--v33)">BAT+</text>
+    <text x="720" y="496" class="t">LiPo 502030 · 3.7 V</text>
+    <rect class="mod" x="720" y="504" width="200" height="66" rx="8"/>
+    <text x="732" y="528">+ red</text><text x="732" y="560">− black</text>
+    <text x="908" y="545" text-anchor="end" class="s" style="fill:var(--dim)">protected cell</text>
+
+    <text x="130" y="596" class="n">D0, D8, D9 are boot pins: leave them free. BAT+ / BAT− are pads on the XIAO's underside.</text>
+    <text x="130" y="616" class="n">The two BAT+ labels are the same net. Only the Left and Right pads can wake the board from sleep.</text>
    </svg>
    </div>
-   <figcaption>All five modules share the red 3V3 and black GND rails. Dots mark joins; a hop means the wires cross without touching. Real modules have their pins in one row: wire them by the names printed on the board, not by position.</figcaption>
+   <figcaption>All modules share the red 3V3 and black GND rails. Dots mark joins; a hop means the wires cross without touching. Real modules have their pins in one row: wire them by the names printed on the board, not by position.</figcaption>
   </figure>
 </div></section>
 
@@ -203,16 +225,18 @@ ol li b{display:block}
    <table class="stack">
     <thead><tr><th>XIAO pin</th><th>GPIO</th><th>Goes to</th><th>config.h</th></tr></thead>
     <tbody>
-     <tr><td><span class="sw" style="background:var(--v33)"></span>3V3</td><td class="g">–</td><td>VCC of the OLED and all three TTP223</td><td></td></tr>
-     <tr><td><span class="sw" style="background:var(--gnd)"></span>GND</td><td class="g">–</td><td>GND of the OLED and all three TTP223</td><td></td></tr>
-     <tr><td><span class="sw" style="background:var(--sig)"></span>D0</td><td class="g">2</td><td>Touch Left, I/O</td><td><code>TOUCH_L_PIN</code></td></tr>
-     <tr><td><span class="sw" style="background:var(--sig)"></span>D1</td><td class="g">3</td><td>Touch Right, I/O</td><td><code>TOUCH_R_PIN</code></td></tr>
-     <tr><td><span class="sw" style="background:var(--sig)"></span>D2</td><td class="g">4</td><td>Touch Top, I/O</td><td><code>TOUCH_TOP_PIN</code></td></tr>
+     <tr><td><span class="sw" style="background:var(--v33)"></span>3V3</td><td class="g">–</td><td>VCC of the OLED and all four TTP223</td><td></td></tr>
+     <tr><td><span class="sw" style="background:var(--gnd)"></span>GND</td><td class="g">–</td><td>GND of the OLED and all four TTP223</td><td></td></tr>
+     <tr><td><span class="sw" style="background:var(--sig)"></span>D1</td><td class="g">3</td><td>Left pad (under display), I/O</td><td><code>TOUCH_L_PIN</code></td></tr>
+     <tr><td><span class="sw" style="background:var(--sen)"></span>D2</td><td class="g">4</td><td>Divider midpoint: 200k to BAT+, 200k to GND</td><td><code>BATTERY_ADC_PIN</code></td></tr>
+     <tr><td><span class="sw" style="background:var(--sig)"></span>D3</td><td class="g">5</td><td>Right pad (under display), I/O</td><td><code>TOUCH_R_PIN</code></td></tr>
      <tr><td><span class="sw" style="background:var(--i2c)"></span>D4</td><td class="g">6</td><td>OLED SDA</td><td><code>I2C_SDA_PIN</code></td></tr>
      <tr><td><span class="sw" style="background:var(--i2c)"></span>D5</td><td class="g">7</td><td>OLED SCL</td><td><code>I2C_SCL_PIN</code></td></tr>
-     <tr><td><span class="sw" style="background:var(--opt)"></span>D10</td><td class="g">10</td><td>Optional LED cathode; anode through 330 Ω to 3V3</td><td><code>LED_PIN</code></td></tr>
-     <tr><td><span class="sw" style="background:var(--v33)"></span>BAT+</td><td class="g">–</td><td>LiPo red</td><td></td></tr>
+     <tr><td><span class="sw" style="background:var(--sig)"></span>D7</td><td class="g">20</td><td>Menu pad (top edge), I/O</td><td><code>TOUCH_MENU_PIN</code></td></tr>
+     <tr><td><span class="sw" style="background:var(--sig)"></span>D10</td><td class="g">10</td><td>Info pad (top edge), I/O</td><td><code>TOUCH_INFO_PIN</code></td></tr>
+     <tr><td><span class="sw" style="background:var(--v33)"></span>BAT+</td><td class="g">–</td><td>LiPo red, and the top of the divider</td><td></td></tr>
      <tr><td><span class="sw" style="background:var(--gnd)"></span>BAT−</td><td class="g">–</td><td>LiPo black</td><td></td></tr>
+     <tr><td>D0 D8 D9</td><td class="g">2 8 9</td><td>Nothing. Boot strapping pins</td><td></td></tr>
      <tr><td>5V</td><td class="g">–</td><td>Nothing. It carries raw USB 5 V</td><td></td></tr>
     </tbody>
    </table>
@@ -221,14 +245,14 @@ ol li b{display:block}
    <h2>Before you power it</h2>
    <ol>
     <li><b>3V3 only, never 5V.</b> A TTP223 on 5 V drives 5 V into the ESP32-C3's inputs, which take 3.3 V at most.</li>
+    <li><b>Keep D0, D8 and D9 free.</b> The chip reads them at reset; an idle TTP223 holds its line low, which on D0 or D9 stops a normal boot.</li>
     <li><b>Read each board's silkscreen.</b> OLED boards don't agree on pin order; on some, VCC and GND are swapped.</li>
     <li><b>Leave TTP223 pads A and B open.</b> That is the default: output HIGH while touched, released when you let go.</li>
     <li><b>Hands off for half a second at power-up.</b> Each TTP223 measures its untouched baseline then.</li>
-    <li><b>Check LiPo polarity before soldering.</b> Lead colours and JST orientation vary between sellers, and a reversed cell can kill the charger.</li>
+    <li><b>Check LiPo polarity before soldering.</b> Lead colours and JST orientation vary between sellers. Solder one lead at a time.</li>
     <li><b>Blank screen?</b> If the OLED board is marked 0x3D, change <code>OLED_I2C_ADDR</code> in config.h.</li>
-    <li><b>No extra resistors on I²C.</b> OLED boards already have pull-ups.</li>
    </ol>
-   <p class="note">Until the touch modules are connected, D0–D2 float and may register phantom touches, which also stops the board from sleeping reliably. A firmware change that adds internal pull-downs fixes this.</p>
+   <p class="note">The divider draws about 10 µA from the battery all the time. If the battery reading on the info screen differs from a multimeter, set <code>BATTERY_CALIBRATION</code> in config.h to multimeter ÷ displayed.</p>
   </div>
 </div></section>
 </body>

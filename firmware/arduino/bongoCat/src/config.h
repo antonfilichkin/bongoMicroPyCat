@@ -19,19 +19,30 @@ constexpr uint8_t  DISPLAY_ROTATE   = 0;         // 0 = normal, 2 = 180 deg
 
 // --- Touch Inputs (TTP223 — Active HIGH, CMOS push-pull) ---
 // Leave solder pads A & B open on TTP223 and power from 3V3 only.
-// GPIOs 2, 3, 4 are all LP/RTC-capable for ESP32-C3 deep-sleep wakeup.
-constexpr int      TOUCH_L_PIN      = 2;         // D0 — left side touch pad
-constexpr int      TOUCH_R_PIN      = 3;         // D1 — right side touch pad
-constexpr int      TOUCH_TOP_PIN    = 4;         // D2 — top touch pad
+// Never use D0/GPIO2, D8/GPIO8 or D9/GPIO9: they are boot strapping pins and
+// GPIO2/GPIO9 must be HIGH at reset, while an idle TTP223 holds its line LOW.
+// Only GPIO0-5 can wake the ESP32-C3 from deep sleep, so the two game pads
+// under the display get those; Menu/Info cannot wake the device.
+constexpr int      TOUCH_L_PIN      = 3;         // D1 — under display, left  (wakes)
+constexpr int      TOUCH_R_PIN      = 5;         // D3 — under display, right (wakes)
+constexpr int      TOUCH_MENU_PIN   = 20;        // D7 — top edge, left:  game menu
+constexpr int      TOUCH_INFO_PIN   = 10;        // D10 — top edge, right: info screen
 
 // Set true for TTP223 (active HIGH), false for mechanical switches (INPUT_PULLUP, active LOW)
 constexpr bool     TOUCH_ACTIVE_HIGH        = true;
 constexpr uint32_t BUTTON_DEBOUNCE_DELAY_MS = 20;   // used only when TOUCH_ACTIVE_HIGH == false
 constexpr uint32_t TAP_TIMEOUT_MS           = 400;  // <= 400 ms = tap, > 400 ms = hold
-constexpr uint32_t GAME_SELECT_HOLD_MS      = 2000; // hold L + Top to open game selector
 
-// --- Status LED ---
-constexpr int      LED_PIN          = 10;        // D10 / GPIO10
+// --- Battery sense ---
+// 2 x 200k divider from BAT+ to GND, midpoint to D2/A2 (ADC1, not a strapping pin).
+constexpr bool     BATTERY_SENSE_ENABLED = true;
+constexpr int      BATTERY_ADC_PIN       = 4;     // D2 / A2 / GPIO4
+constexpr float    BATTERY_DIVIDER       = 2.0f;  // (R_top + R_bottom) / R_bottom
+constexpr float    BATTERY_CALIBRATION   = 1.0f;  // multimeter reading / displayed reading
+constexpr uint16_t BATTERY_MIN_VALID_MV  = 2500;  // below this: no divider / no battery
+
+// --- Status LED (none fitted; set a GPIO to enable) ---
+constexpr int      LED_PIN          = -1;
 constexpr bool     LED_ACTIVE_LOW   = true;
 
 // --- Frame Pacing ---

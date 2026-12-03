@@ -7,6 +7,7 @@
 #include "src/hal/TouchInput.h"
 #include "src/hal/OtaManager.h"
 #include "src/hal/PowerManager.h"
+#include "src/hal/BatteryMonitor.h"
 #include "src/games/Game.h"
 #include "src/games/BongoCatGame.h"
 #include "src/games/DinoRunGame.h"
@@ -19,10 +20,14 @@
 void setup();
 void loop();
 
+// Survives deep sleep (zeroed on power-on), so a wake returns to the last game.
+RTC_DATA_ATTR uint8_t gSavedGameIdx = 0;
+
 namespace {
 Adafruit_SSD1306 gDisplay(DISPLAY_WIDTH, DISPLAY_HEIGHT, &Wire, -1);
 TouchState       gTouch;
 OtaManager       gOta;
+BatteryMonitor   gBattery;
 
 BongoCatGame     gBongoCat;
 DinoRunGame      gDinoRun;
@@ -39,73 +44,202 @@ Game* const kGames[] = {
 };
 constexpr size_t kGameCount = sizeof(kGames) / sizeof(kGames[0]);
 
-size_t   gActiveGameIdx  = 0;
-uint32_t gLastFrameMs    = 0;
-uint32_t gLastActivityMs = 0;
-uint32_t gMenuComboMs    = 0;
+// Screens: the running game, the game menu (Menu pad), the info pages (Info pad).
+enum class Screen : uint8_t { Game, Menu, Info };
+constexpr uint8_t  kInfoPages      = 2;
+constexpr uint32_t kInfoRefreshMs  = 500;
+constexpr int      kMenuRows       = 5;
+constexpr int      kMenuRowH       = 10;
+constexpr int      kMenuTop        = 12;
 
-size_t runGameSelector(size_t currentIdx) {
-    size_t idx = currentIdx;
-    auto renderMenu = [&](size_t selected) {
-        gDisplay.clearDisplay();
-        gDisplay.setTextSize(1);
-        gDisplay.setTextColor(SSD1306_WHITE);
-        gDisplay.setCursor(28, 4);
-        gDisplay.print(F("SELECT GAME"));
-        gDisplay.drawFastHLine(0, 14, DISPLAY_WIDTH, SSD1306_WHITE);
+Screen   gScreen          = Screen::Game;
+size_t   gActiveGameIdx   = 0;
+size_t   gMenuSel         = 0;
+uint8_t  gInfoPage        = 0;
+uint32_t gInfoDrawnMs     = 0;
+uint32_t gLastFrameMs     = 0;
+uint32_t gLastActivityMs  = 0;
 
-        gDisplay.setCursor(10, 28);
-        gDisplay.print(F("> "));
-        gDisplay.print(kGames[selected]->label());
+// ---------------------------------------------------------------- drawing ---
 
-        gDisplay.setCursor(4, 48);
-        gDisplay.print(F("L:Prev  R:Next"));
-        gDisplay.setCursor(28, 56);
-        gDisplay.print(F("TOP:Confirm"));
-        gDisplay.display();
-    };
-
-    renderMenu(idx);
-    // Wait for initial L+Top release before accepting menu input
-    while (true) {
-        const uint32_t now = millis();
-        gTouch.update(now);
-        gOta.handle(now);
-        if (!gTouch.left.pressed && !gTouch.top.pressed) {
-            break;
-        }
-        delay(20);
-    }
-
-    while (true) {
-        const uint32_t now = millis();
-        gTouch.update(now);
-        gOta.handle(now);
-
-        if (gTouch.left.justPressed) {
-            idx = (idx + kGameCount - 1) % kGameCount;
-            renderMenu(idx);
-        } else if (gTouch.right.justPressed) {
-            idx = (idx + 1) % kGameCount;
-            renderMenu(idx);
-        } else if (gTouch.top.justPressed) {
-            break;
-        }
-        delay(20);
-    }
-    return idx;
+void drawHeader(const __FlashStringHelper* title, const char* right) {
+    gDisplay.clearDisplay();
+    gDisplay.setTextSize(1);
+    gDisplay.setTextColor(SSD1306_WHITE);
+    gDisplay.setCursor(0, 0);
+    gDisplay.print(title);
+    gDisplay.setCursor(DISPLAY_WIDTH - 6 * static_cast<int>(strlen(right)), 0);
+    gDisplay.print(right);
+    gDisplay.drawFastHLine(0, 9, DISPLAY_WIDTH, SSD1306_WHITE);
 }
 
-bool checkBootSelectorHold() {
-    const uint32_t start = millis();
-    while ((millis() - start) < GAME_SELECT_HOLD_MS) {
-        gTouch.update(millis());
-        if (!(gTouch.left.pressed && gTouch.top.pressed)) {
-            return false;
+void drawMenu() {
+    drawHeader(F("GAMES"), "L/R  MENU=ok");
+    // Scroll window so the selection is always visible.
+    const int first = constrain(static_cast<int>(gMenuSel) - kMenuRows + 1, 0,
+                                max(0, static_cast<int>(kGameCount) - kMenuRows));
+    for (int row = 0; row < kMenuRows && first + row < static_cast<int>(kGameCount); ++row) {
+        const size_t idx = first + row;
+        const int y = kMenuTop + row * kMenuRowH;
+        const bool sel = (idx == gMenuSel);
+        if (sel) {
+            gDisplay.fillRect(0, y - 1, DISPLAY_WIDTH, kMenuRowH - 1, SSD1306_WHITE);
         }
-        delay(25);
+        gDisplay.setTextColor(sel ? SSD1306_BLACK : SSD1306_WHITE);
+        gDisplay.setCursor(4, y);
+        gDisplay.print(kGames[idx]->label());
+        if (idx == gActiveGameIdx) {
+            gDisplay.setCursor(DISPLAY_WIDTH - 10, y);
+            gDisplay.print('*');
+        }
     }
-    return true;
+    gDisplay.display();
+}
+
+void printDuration(uint32_t ms) {
+    const unsigned long s = ms / 1000;
+    char buf[16];
+    if (s >= 3600) {
+        snprintf(buf, sizeof(buf), "%lu:%02lu:%02lu", s / 3600, (s / 60) % 60, s % 60);
+    } else {
+        snprintf(buf, sizeof(buf), "%lu:%02lu", s / 60, s % 60);
+    }
+    gDisplay.print(buf);
+}
+
+void drawInfoBattery(uint32_t now) {
+    drawHeader(F("BATTERY"), "< 1/2 >");
+    if (!gBattery.valid()) {
+        gDisplay.setCursor(0, 16);
+        gDisplay.print(F("No battery reading"));
+        gDisplay.setCursor(0, 30);
+        gDisplay.print(F("Fit 2x200k divider:"));
+        gDisplay.setCursor(0, 40);
+        gDisplay.print(F("BAT+ -> D2 -> GND"));
+    } else {
+        const uint16_t mv = gBattery.millivolts();
+        const uint8_t pct = gBattery.percent();
+        char buf[8];
+        gDisplay.setTextSize(2);
+        snprintf(buf, sizeof(buf), "%u.%02uV", mv / 1000, (mv % 1000) / 10);
+        gDisplay.setCursor(0, 14);
+        gDisplay.print(buf);
+        snprintf(buf, sizeof(buf), "%u%%", pct);
+        gDisplay.setCursor(DISPLAY_WIDTH - 12 * static_cast<int>(strlen(buf)), 14);
+        gDisplay.print(buf);
+        gDisplay.setTextSize(1);
+
+        // Gauge
+        gDisplay.drawRect(0, 33, DISPLAY_WIDTH - 4, 10, SSD1306_WHITE);
+        gDisplay.fillRect(DISPLAY_WIDTH - 4, 36, 3, 4, SSD1306_WHITE);
+        gDisplay.fillRect(2, 35, (DISPLAY_WIDTH - 8) * pct / 100, 6, SSD1306_WHITE);
+    }
+
+    gDisplay.setCursor(0, 47);
+    gDisplay.print(BatteryMonitor::usbHost() ? F("USB connected") : F("On battery"));
+
+    gDisplay.setCursor(0, 56);
+    if (gOta.isActive()) {
+        gDisplay.print(F("WiFi on, no sleep"));
+    } else if (IDLE_SLEEP_ENABLED) {
+        const uint32_t idle = now - gLastActivityMs;
+        gDisplay.print(F("Sleep in "));
+        printDuration(idle >= IDLE_SLEEP_TIMEOUT_MS ? 0 : IDLE_SLEEP_TIMEOUT_MS - idle);
+    }
+    gDisplay.display();
+}
+
+void drawInfoSystem(uint32_t now) {
+    drawHeader(F("SYSTEM"), "< 2/2 >");
+    gDisplay.setCursor(0, 13);
+    gDisplay.print(F("Game "));
+    gDisplay.print(kGames[gActiveGameIdx]->label());
+
+    gDisplay.setCursor(0, 22);
+    gDisplay.print(F("WiFi "));
+    if (gOta.isActive()) {
+        gDisplay.print(OTA_SSID);
+        gDisplay.print(' ');
+        printDuration(gOta.remainingMs(now));
+        gDisplay.setCursor(0, 31);
+        gDisplay.print(F("     192.168.4.1"));
+    } else {
+        gDisplay.print(F("off"));
+    }
+
+    gDisplay.setCursor(0, 40);
+    gDisplay.print(F("Up   "));
+    printDuration(now);
+
+    gDisplay.setCursor(0, 49);
+    gDisplay.print(F("Heap "));
+    gDisplay.print(ESP.getFreeHeap() / 1024);
+    gDisplay.print(F("K  "));
+    gDisplay.print(static_cast<int>(temperatureRead()));
+    gDisplay.print(F("C"));
+
+    gDisplay.setCursor(0, 57);
+    gDisplay.print(F("FW   " __DATE__));
+    gDisplay.display();
+}
+
+void drawInfo(uint32_t now) {
+    if (gInfoPage == 0) {
+        drawInfoBattery(now);
+    } else {
+        drawInfoSystem(now);
+    }
+    gInfoDrawnMs = now;
+}
+
+// ------------------------------------------------------------- navigation ---
+
+void startGame(size_t idx) {
+    gActiveGameIdx = idx;
+    gSavedGameIdx = static_cast<uint8_t>(idx);
+    gScreen = Screen::Game;
+    Serial.print(F("[GAME] "));
+    Serial.println(kGames[idx]->id());
+    kGames[idx]->begin(gDisplay);
+}
+
+void openMenu() {
+    gScreen = Screen::Menu;
+    gMenuSel = gActiveGameIdx;
+    drawMenu();
+}
+
+void openInfo(uint32_t now) {
+    gScreen = Screen::Info;
+    gInfoPage = 0;
+    drawInfo(now);
+}
+
+void handleMenu() {
+    if (gTouch.left.justPressed) {
+        gMenuSel = (gMenuSel + kGameCount - 1) % kGameCount;
+        drawMenu();
+    } else if (gTouch.right.justPressed) {
+        gMenuSel = (gMenuSel + 1) % kGameCount;
+        drawMenu();
+    } else if (gTouch.menu.justPressed) {
+        startGame(gMenuSel);
+    } else if (gTouch.info.justPressed) {
+        startGame(gActiveGameIdx);  // cancel: back to the current game
+    }
+}
+
+void handleInfo(uint32_t now) {
+    if (gTouch.left.justPressed || gTouch.right.justPressed) {
+        gInfoPage = (gInfoPage + (gTouch.right.justPressed ? 1 : kInfoPages - 1)) % kInfoPages;
+        drawInfo(now);
+    } else if (gTouch.info.justPressed) {
+        startGame(gActiveGameIdx);
+    } else if (gTouch.menu.justPressed) {
+        openMenu();
+    } else if ((now - gInfoDrawnMs) >= kInfoRefreshMs) {
+        drawInfo(now);
+    }
 }
 } // namespace
 
@@ -120,6 +254,7 @@ void setup() {
         Serial.println(F("[ERR] SSD1306 allocation/init failed"));
         while (true) {
             PowerManager::blinkLed(1, 250);
+            delay(250);
         }
     }
 
@@ -130,20 +265,13 @@ void setup() {
     gDisplay.display();
 
     gTouch.begin();
+    gBattery.begin();
     randomSeed(esp_random());
 
-    const uint32_t now = millis();
-    gOta.begin(now);
-
-    if (checkBootSelectorHold()) {
-        gActiveGameIdx = runGameSelector(0);
-    }
+    gOta.begin(millis());
 
     PowerManager::blinkLed(3, 25);
-    Serial.print(F("[BOOT] Starting game: "));
-    Serial.println(kGames[gActiveGameIdx]->id());
-
-    kGames[gActiveGameIdx]->begin(gDisplay);
+    startGame(gSavedGameIdx < kGameCount ? gSavedGameIdx : 0);
     gLastFrameMs = millis();
     gLastActivityMs = gLastFrameMs;
 }
@@ -159,27 +287,29 @@ void loop() {
     gLastFrameMs = now;
 
     gTouch.update(now);
+    gBattery.update(now);
 
     if (gTouch.anyPressed()) {
         gLastActivityMs = now;
     }
 
-    // Hold Left + Top in-game for 2 s to switch games anytime
-    if (gTouch.left.pressed && gTouch.top.pressed) {
-        if (gMenuComboMs == 0) {
-            gMenuComboMs = now;
-        } else if ((now - gMenuComboMs) >= GAME_SELECT_HOLD_MS) {
-            gMenuComboMs = 0;
-            gActiveGameIdx = runGameSelector(gActiveGameIdx);
-            kGames[gActiveGameIdx]->begin(gDisplay);
-            gLastActivityMs = millis();
-            return;
+    switch (gScreen) {
+    case Screen::Game:
+        if (gTouch.menu.justPressed) {
+            openMenu();
+        } else if (gTouch.info.justPressed) {
+            openInfo(now);
+        } else {
+            kGames[gActiveGameIdx]->update(gDisplay, gTouch, now);
         }
-    } else {
-        gMenuComboMs = 0;
+        break;
+    case Screen::Menu:
+        handleMenu();
+        break;
+    case Screen::Info:
+        handleInfo(now);
+        break;
     }
-
-    kGames[gActiveGameIdx]->update(gDisplay, gTouch, now);
 
     if (IDLE_SLEEP_ENABLED && !gOta.isActive() &&
         (now - gLastActivityMs) >= IDLE_SLEEP_TIMEOUT_MS) {

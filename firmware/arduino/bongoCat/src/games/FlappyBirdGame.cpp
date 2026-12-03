@@ -25,7 +25,7 @@ void FlappyBirdGame::update(Adafruit_SSD1306& display, const TouchState& touch, 
         return;
     }
 
-    if (touch.left.justPressed || touch.right.justPressed || touch.top.justPressed) {
+    if (touch.anyJustPressed()) {
         velY_ = -2.8f;
     }
 

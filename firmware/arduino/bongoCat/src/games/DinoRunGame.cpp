@@ -29,7 +29,7 @@ void DinoRunGame::update(Adafruit_SSD1306& display, const TouchState& touch, uin
     }
 
     const bool ducking = touch.right.pressed && dinoY_ <= 0.1f;
-    if ((touch.left.justPressed || touch.top.justPressed) && dinoY_ <= 0.1f) {
+    if (touch.left.justPressed && dinoY_ <= 0.1f) {
         velY_ = 5.4f;
     }
 

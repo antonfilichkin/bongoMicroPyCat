@@ -10,10 +10,10 @@ w# BongoCat 🐱
 |------|-------|-------|
 | MCU | [Seeed XIAO ESP32C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html) | Built-in LiPo charger, USB-C, WiFi/BT |
 | Display | 0.96" SSD1306 OLED 128×64 I2C | 4-pin, powered from 3V3 |
-| Touch L | TTP223 capacitive touch module | Left side of enclosure |
-| Touch R | TTP223 capacitive touch module | Right side of enclosure |
-| Touch Top | TTP223 capacitive touch module | Top of enclosure |
-| Battery | LiPo 502030 ~200 mAh | Directly to XIAO BAT+ / GND pads |
+| Touch Left / Right | 2× TTP223 capacitive touch module | Under the display: game controls, wake from sleep |
+| Touch Menu / Info | 2× TTP223 capacitive touch module | Top edge: game menu, info screen |
+| Battery | LiPo 502030 ~200 mAh, with protection PCB | Directly to XIAO BAT+ / BAT− pads |
+| Battery sense | 2× 200 kΩ resistors | Divider BAT+ → D2 → GND for the battery readout |
 
 ### Wiring
 
@@ -29,16 +29,24 @@ D5 / GPIO7 ──SCL──► SCL
 3V3        ─────── VCC
 GND        ─────── GND
 
-XIAO ESP32C3        TTP223 (×3, all identical wiring)
-─────────────       ──────────────────────────────
-3V3        ─────── VCC   ⚠️ Use 3V3 NOT 5V!
-GND        ─────── GND
-D0 / GPIO2 ──IO──  Touch LEFT
-D1 / GPIO3 ──IO──  Touch RIGHT
-D2 / GPIO4 ──IO──  Touch TOP
+XIAO ESP32C3         TTP223 (×4, all identical wiring)
+─────────────        ──────────────────────────────
+3V3         ─────── VCC   ⚠️ Use 3V3 NOT 5V!
+GND         ─────── GND
+D1 / GPIO3  ──IO──  Touch LEFT   (under display, wakes)
+D3 / GPIO5  ──IO──  Touch RIGHT  (under display, wakes)
+D7 / GPIO20 ──IO──  Touch MENU   (top edge)
+D10/ GPIO10 ──IO──  Touch INFO   (top edge)
+
+XIAO ESP32C3         Battery sense
+─────────────        ──────────────────────────────
+BAT+ pad ── 200k ──┬── D2 / A2 / GPIO4
+                   └── 200k ── GND
 ```
 
 > **TTP223 note:** Leave solder pads A and B **open** (default). This gives Active-HIGH momentary output — no code-side pull-up needed.
+
+> ⚠️ **Leave D0, D8 and D9 unconnected.** They are boot strapping pins (GPIO2/8/9); an idle TTP223 holds its line LOW, which on D0 or D9 stops the board from booting normally.
 
 ---
 
@@ -107,15 +115,23 @@ Or open `firmware/arduino/bongoCat/bongoCat.ino` in Arduino IDE with the **Seeed
 
 ### Included Games & Controls
 
-Hold **Left + Top** for 2 seconds (at boot or anytime in-game) to open the game selector (`L` = prev, `R` = next, `Top` = confirm):
+| Pad | In a game | In the game menu | On the info screen |
+|-----|-----------|------------------|--------------------|
+| **Menu** (top left) | open game menu | start selected game | open game menu |
+| **Info** (top right) | open info screen | cancel, back to game | back to game |
+| **Left** / **Right** (under display) | game controls | move selection | previous / next page |
 
-- **Bongo Cat** — `L`/`R` paws, `Top` taps both paws
-- **Dino Run** — `L`/`Top` jump, `R` duck
-- **Pong** — `L` up, `R` down, `Top` reset
-- **Flappy Bird** — `L`/`R`/`Top` flap
+Info pages: **Battery** (voltage, %, USB, time to sleep) and **System** (game, WiFi/OTA window, uptime, free heap, chip temperature, firmware date). Leaving the menu or info screen restarts the current game.
+
+- **Bongo Cat** — `L`/`R` paws, both together for both paws
+- **Dino Run** — `L` jump, `R` duck
+- **Pong** — `L` up, `R` down
+- **Flappy Bird** — `L` or `R` flap
 - **Snake** — `L` turn left, `R` turn right
 
-After OTA AP timeout and `IDLE_SLEEP_TIMEOUT_MS` (default 60 s) of inactivity, the device enters ESP32-C3 deep sleep and wakes on any touch pad.
+After OTA AP timeout and `IDLE_SLEEP_TIMEOUT_MS` (default 60 s) of inactivity, the device enters ESP32-C3 deep sleep. Tap **Left** or **Right** to wake it (Menu/Info sit on pins that cannot wake the chip); it resumes the last game.
+
+The battery readout needs the 200 kΩ divider; if the display is off from a multimeter, set `BATTERY_CALIBRATION` in `config.h` to *multimeter ÷ displayed*.
 
 ---
 
@@ -152,9 +168,9 @@ mpremote connect ws:192.168.4.1 cp firmware/micropython/main.py :main.py
 
 ---
 
-## Game Selector
+## Game Selector (legacy MicroPython firmware)
 
-Hold **Left + Top** touch pads for 2 seconds at boot to enter the game selector.  
+The MicroPython firmware still uses the original 3-pad wiring. Hold **Left + Top** touch pads for 2 seconds at boot to enter the game selector.  
 Navigate with Left/Right, confirm with Top.
 
 ---

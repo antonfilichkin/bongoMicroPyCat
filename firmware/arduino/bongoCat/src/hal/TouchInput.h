@@ -59,27 +59,31 @@ struct TouchChannel {
 };
 
 struct TouchState {
-    TouchChannel left;
-    TouchChannel right;
-    TouchChannel top;
+    TouchChannel left;   // under display — game control
+    TouchChannel right;  // under display — game control
+    TouchChannel menu;   // top edge — game menu (handled by the main loop)
+    TouchChannel info;   // top edge — info screen (handled by the main loop)
 
     void begin() {
         left.begin(TOUCH_L_PIN);
         right.begin(TOUCH_R_PIN);
-        top.begin(TOUCH_TOP_PIN);
+        menu.begin(TOUCH_MENU_PIN);
+        info.begin(TOUCH_INFO_PIN);
     }
 
     void update(uint32_t nowMs) {
         left.update(nowMs);
         right.update(nowMs);
-        top.update(nowMs);
+        menu.update(nowMs);
+        info.update(nowMs);
     }
 
     bool anyPressed() const {
-        return left.pressed || right.pressed || top.pressed;
+        return left.pressed || right.pressed || menu.pressed || info.pressed;
     }
 
+    // Game pads only: Menu/Info never reach a game as input.
     bool anyJustPressed() const {
-        return left.justPressed || right.justPressed || top.justPressed;
+        return left.justPressed || right.justPressed;
     }
 };

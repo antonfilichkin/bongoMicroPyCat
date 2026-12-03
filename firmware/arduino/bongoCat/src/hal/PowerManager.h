@@ -8,16 +8,19 @@
 namespace PowerManager {
 
 inline void initLed() {
+    if (LED_PIN < 0) return;
     pinMode(LED_PIN, OUTPUT);
     digitalWrite(LED_PIN, LED_ACTIVE_LOW ? HIGH : LOW);
 }
 
 inline void setLed(bool on) {
+    if (LED_PIN < 0) return;
     const int level = LED_ACTIVE_LOW ? (on ? LOW : HIGH) : (on ? HIGH : LOW);
     digitalWrite(LED_PIN, level);
 }
 
 inline void blinkLed(uint8_t times, uint16_t intervalMs = 30) {
+    if (LED_PIN < 0) return;
     for (uint8_t i = 0; i < times; ++i) {
         setLed(true);
         delay(intervalMs);
@@ -33,10 +36,10 @@ inline void enterDeepSleep(Adafruit_SSD1306& display) {
     setLed(false);
 
 #ifdef CONFIG_IDF_TARGET_ESP32C3
-    const uint64_t wakeMask =
-        (1ULL << TOUCH_L_PIN) | (1ULL << TOUCH_R_PIN) | (1ULL << TOUCH_TOP_PIN);
-    // Only GPIO0–5 (RTC domain) can wake the ESP32-C3 from deep sleep.
-    static_assert(TOUCH_L_PIN <= 5 && TOUCH_R_PIN <= 5 && TOUCH_TOP_PIN <= 5,
+    // Wake on the two game pads under the display. Only GPIO0-5 (RTC domain)
+    // can wake the ESP32-C3 from deep sleep, so Menu/Info are not wake sources.
+    const uint64_t wakeMask = (1ULL << TOUCH_L_PIN) | (1ULL << TOUCH_R_PIN);
+    static_assert(TOUCH_L_PIN <= 5 && TOUCH_R_PIN <= 5,
                   "Deep-sleep wake pins must be GPIO0-5 on ESP32-C3");
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
     // ESP-IDF 6.x (arduino-esp32 4.x) renamed the deep-sleep GPIO wakeup API

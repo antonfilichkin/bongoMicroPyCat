@@ -9,6 +9,8 @@ public:
 
     bool isActive() const { return active_; }
     bool isUploading() const { return uploading_; }
+    // ms until the AP shuts down (0 if inactive or no timeout configured).
+    uint32_t remainingMs(uint32_t nowMs) const;
 
 private:
     bool active_ = false;

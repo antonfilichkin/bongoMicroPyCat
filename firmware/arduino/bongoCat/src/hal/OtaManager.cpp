@@ -117,6 +117,14 @@ void OtaManager::handle(uint32_t nowMs) {
     }
 }
 
+uint32_t OtaManager::remainingMs(uint32_t nowMs) const {
+    if (!active_ || OTA_AP_TIMEOUT_MS == 0) {
+        return 0;
+    }
+    const uint32_t elapsed = nowMs - startMs_;
+    return elapsed >= OTA_AP_TIMEOUT_MS ? 0 : OTA_AP_TIMEOUT_MS - elapsed;
+}
+
 void OtaManager::stop() {
     if (!active_) {
         return;

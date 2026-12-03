@@ -25,11 +25,6 @@ void PongGame::update(Adafruit_SSD1306& display, const TouchState& touch, uint32
     if (touch.right.pressed) {
         playerY_ += 3;
     }
-    if (touch.top.justPressed) {
-        scoreP_ = 0;
-        scoreAi_ = 0;
-        resetBall(1);
-    }
 
     playerY_ = constrain(playerY_, 10, DISPLAY_HEIGHT - kPaddleH);
 
