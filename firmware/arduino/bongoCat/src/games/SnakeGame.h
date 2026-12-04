@@ -7,6 +7,7 @@ public:
     const char* label() const override { return "Snake"; }
     void begin(Adafruit_SSD1306& display) override;
     void update(Adafruit_SSD1306& display, const TouchState& touch, uint32_t nowMs) override;
+    bool topPadsEnabled() const override { return gameOver_; }
 
 private:
     struct Cell {
@@ -20,8 +21,11 @@ private:
 
     static constexpr int kCellSize = 4;
     static constexpr int kHudH = 8;
-    static constexpr int kGridW = 32;  // 128 / 4
-    static constexpr int kGridH = 14;  // (64 - 8) / 4
+    // Border: 1 px frame from y = kHudH to the bottom edge, 1 px gap, then the grid.
+    static constexpr int kFieldX = 2;
+    static constexpr int kFieldY = kHudH + 2;
+    static constexpr int kGridW = 31;  // (128 - 2*2) / 4
+    static constexpr int kGridH = 13;  // (64 - 8 - 2*2) / 4
     static constexpr int kMaxLen = 128;
 
     Cell body_[kMaxLen]{};

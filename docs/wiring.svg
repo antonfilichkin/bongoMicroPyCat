@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640" viewBox="0 0 1000 640" role="img" aria-label="Wiring: 3V3 and GND rails feed the OLED and four TTP223 pads; Menu and Info pads go to D1 and D3, Left and Right pads to D7 and D10; OLED SCL and SDA go to D4 and D5; a 220k/220k divider from BAT+ to ground feeds D2; the LiPo connects to the BAT pads on the underside.">
+<title>BongoCat wiring</title>
+<style>
+svg{--bg:#ffffff;--ink:#121614;--dim:#5b645f;--panel:#f3f6f4;--v33:#d4202f;--gnd:#121614;--sig:#1747c8;--i2c:#c27200;--sen:#7b3fc4;color:var(--ink)}
+@media (prefers-color-scheme:dark){svg{--bg:#0d1210;--ink:#e7ece9;--dim:#9aa59f;--panel:#151c18;--v33:#ff5a5f;--gnd:#cfd6d2;--sig:#7aa2ff;--i2c:#f2b33d;--sen:#c59cff}}
+text{font-family:"JetBrains Mono",Consolas,ui-monospace,monospace;font-size:13px;fill:currentColor}
+.s{font-size:11px}
+.t{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-weight:600;font-size:13px}
+.n{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:12px;fill:var(--dim)}
+.w{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.v33{stroke:var(--v33)}.gnd{stroke:var(--gnd)}.sig{stroke:var(--sig)}.i2c{stroke:var(--i2c)}.sen{stroke:var(--sen)}
+.dv33{fill:var(--v33)}.dgnd{fill:var(--gnd)}
+.mod{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pad{fill:#c9a24a}
+.bd text{fill:#f1f4f2}.bd .s{fill:#a9b4ae}.bd .off{opacity:.45}
+</style>
+<rect width="1000" height="640" fill="var(--bg)"/>
+    <path class="w v33" d="M964 397 V24 H36 V420"/>
+    <path class="w gnd" d="M940 431 V44 H60 V450"/>
+    <path class="w v33" d="M630 238 H934 A6 6 0 0 1 946 238 H964"/>
+    <path class="w gnd" d="M630 194 H940"/>
+    <circle cx="964" cy="238" r="4.5" class="dv33"/><circle cx="940" cy="194" r="4.5" class="dgnd"/>
+    <text x="970" y="140" class="s" style="fill:var(--v33)">3V3</text>
+    <text x="912" y="140" class="s">GND</text>
+    <text x="12" y="70" class="s" style="fill:var(--v33)" transform="rotate(-90 12 70)">3V3 rail</text>
+    <g class="w v33">
+     <path d="M130 100 H66 A6 6 0 0 0 54 100 H36"/>
+     <path d="M130 300 H66 A6 6 0 0 0 54 300 H36"/>
+     <path d="M130 420 H66 A6 6 0 0 0 54 420 H36"/>
+    </g>
+    <g class="w gnd"><path d="M130 134 H60"/><path d="M130 334 H60"/><path d="M130 450 H60"/></g>
+    <g class="dv33"><circle cx="36" cy="100" r="4.5"/><circle cx="36" cy="300" r="4.5"/></g>
+    <g class="dgnd"><circle cx="60" cy="134" r="4.5"/><circle cx="60" cy="334" r="4.5"/></g>
+    <g class="w v33">
+     <path d="M880 284 H934 A6 6 0 0 1 946 284 H964"/>
+     <path d="M880 397 H934 A6 6 0 0 1 946 397 H964"/>
+    </g>
+    <g class="w gnd"><path d="M880 318 H940"/><path d="M880 431 H940"/></g>
+    <circle cx="964" cy="284" r="4.5" class="dv33"/>
+    <circle cx="940" cy="318" r="4.5" class="dgnd"/>
+    <path class="w sig" d="M290 117 H420 V194 H450"/>
+    <path class="w sig" d="M290 317 H400 V282 H450"/>
+    <path class="w i2c" d="M290 440 H340 V326 H450"/>
+    <path class="w i2c" d="M290 480 H360 V370 H450"/>
+    <path class="w sig" d="M720 301 H680 V282 H630"/>
+    <path class="w sig" d="M720 414 H630"/>
+    <text x="300" y="174" text-anchor="middle" class="s" style="fill:var(--v33)">BAT+</text>
+    <path class="w v33" d="M300 180 V194"/>
+    <rect x="293" y="194" width="14" height="32" rx="2" fill="var(--bg)" stroke="var(--sen)" stroke-width="2"/>
+    <path class="w sen" d="M300 226 V238 H450"/>
+    <circle cx="300" cy="238" r="4.5" fill="var(--sen)"/>
+    <path class="w sen" d="M300 238 V246"/>
+    <rect x="293" y="246" width="14" height="26" rx="2" fill="var(--bg)" stroke="var(--sen)" stroke-width="2"/>
+    <path class="w gnd" d="M300 272 V278"/>
+    <path d="M288 278 H312 M292 283 H308 M297 288 H303" stroke="var(--gnd)" stroke-width="2"/>
+    <text x="314" y="214" class="s">220k</text>
+    <text x="314" y="263" class="s">220k</text>
+    <text x="130" y="226" class="t">Battery sense</text>
+    <text x="130" y="244" class="n">divider into D2 / A2</text>
+    <g>
+     <text x="130" y="76" class="t">Menu pad · TTP223</text>
+     <rect class="mod" x="130" y="84" width="160" height="66" rx="6"/>
+     <circle cx="214" cy="117" r="17" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="214" cy="117" r="9" fill="currentColor" opacity=".18"/>
+     <text x="138" y="104">VCC</text><text x="138" y="138">GND</text><text x="282" y="121" text-anchor="end">I/O</text>
+    </g>
+    <g>
+     <text x="130" y="276" class="t">Info pad · TTP223</text>
+     <rect class="mod" x="130" y="284" width="160" height="66" rx="6"/>
+     <circle cx="214" cy="317" r="17" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="214" cy="317" r="9" fill="currentColor" opacity=".18"/>
+     <text x="138" y="304">VCC</text><text x="138" y="338">GND</text><text x="282" y="321" text-anchor="end">I/O</text>
+    </g>
+    <g>
+     <text x="720" y="260" class="t">Right pad · TTP223</text>
+     <rect class="mod" x="720" y="268" width="160" height="66" rx="6"/>
+     <circle cx="796" cy="301" r="17" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="796" cy="301" r="9" fill="currentColor" opacity=".18"/>
+     <text x="728" y="305">I/O</text><text x="872" y="288" text-anchor="end">VCC</text><text x="872" y="322" text-anchor="end">GND</text>
+    </g>
+    <g>
+     <text x="720" y="373" class="t">Left pad · TTP223</text>
+     <rect class="mod" x="720" y="381" width="160" height="66" rx="6"/>
+     <circle cx="796" cy="414" r="17" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="796" cy="414" r="9" fill="currentColor" opacity=".18"/>
+     <text x="728" y="418">I/O</text><text x="872" y="401" text-anchor="end">VCC</text><text x="872" y="435" text-anchor="end">GND</text>
+    </g>
+    <g>
+     <text x="130" y="392" class="t">OLED 128×64 · SSD1306</text>
+     <rect class="mod" x="130" y="400" width="160" height="148" rx="6"/>
+     <rect x="172" y="466" width="76" height="56" rx="3" fill="#0b0f14"/>
+     <text x="210" y="490" text-anchor="middle" class="s" style="fill:#8fd3ff">Bongo</text>
+     <text x="210" y="508" text-anchor="middle" class="s" style="fill:#8fd3ff">=^.^=</text>
+     <text x="138" y="424">VCC</text><text x="138" y="454">GND</text>
+     <text x="282" y="444" text-anchor="end">SCL</text>
+     <text x="282" y="484" text-anchor="end">SDA</text>
+     <text x="138" y="540" class="s" style="fill:var(--dim)">addr 0x3C</text>
+    </g>
+    <g class="bd">
+     <rect x="450" y="110" width="180" height="342" rx="12" fill="#1f2622"/>
+     <rect x="512" y="94" width="56" height="30" rx="7" fill="#b7bcc1" stroke="#7d848a"/>
+     <text x="540" y="114" text-anchor="middle" class="s" style="fill:#2a2f33">USB-C</text>
+     <rect x="508" y="176" width="64" height="150" rx="4" fill="#c3c8cc"/>
+     <text x="540" y="246" text-anchor="middle" class="s" style="fill:#3b4247">ESP32</text>
+     <text x="540" y="262" text-anchor="middle" class="s" style="fill:#3b4247">-C3</text>
+     <text x="540" y="372" text-anchor="middle" style="font-weight:700">XIAO</text>
+     <text x="540" y="390" text-anchor="middle" class="s">ESP32C3</text>
+     <g class="pad">
+      <rect x="450" y="144" width="12" height="12"/><rect x="450" y="188" width="12" height="12"/><rect x="450" y="232" width="12" height="12"/><rect x="450" y="276" width="12" height="12"/><rect x="450" y="320" width="12" height="12"/><rect x="450" y="364" width="12" height="12"/><rect x="450" y="408" width="12" height="12"/>
+      <rect x="618" y="144" width="12" height="12"/><rect x="618" y="188" width="12" height="12"/><rect x="618" y="232" width="12" height="12"/><rect x="618" y="276" width="12" height="12"/><rect x="618" y="320" width="12" height="12"/><rect x="618" y="364" width="12" height="12"/><rect x="618" y="408" width="12" height="12"/>
+     </g>
+     <rect x="512" y="428" width="16" height="12" fill="none" stroke="#c9a24a" stroke-dasharray="3 2"/>
+     <rect x="552" y="428" width="16" height="12" fill="none" stroke="#c9a24a" stroke-dasharray="3 2"/>
+     <text x="520" y="422" text-anchor="middle" class="s">−</text><text x="560" y="422" text-anchor="middle" class="s">+</text>
+     <text x="468" y="152" class="off">D0</text><text x="468" y="166" class="s off">boot</text>
+     <text x="468" y="196">D1</text><text x="468" y="210" class="s">GPIO3</text>
+     <text x="468" y="240">D2</text><text x="468" y="254" class="s">A2</text>
+     <text x="468" y="284">D3</text><text x="468" y="298" class="s">GPIO5</text>
+     <text x="468" y="328">D4</text><text x="468" y="342" class="s">GPIO6</text>
+     <text x="468" y="372">D5</text><text x="468" y="386" class="s">GPIO7</text>
+     <text x="468" y="416" class="off">D6</text>
+     <text x="612" y="152" text-anchor="end" class="off">5V</text>
+     <text x="612" y="196" text-anchor="end">GND</text>
+     <text x="612" y="240" text-anchor="end">3V3</text>
+     <text x="612" y="284" text-anchor="end">D10</text><text x="612" y="298" text-anchor="end" class="s">GPIO10</text>
+     <text x="612" y="328" text-anchor="end" class="off">D9</text><text x="612" y="342" text-anchor="end" class="s off">boot</text>
+     <text x="612" y="372" text-anchor="end" class="off">D8</text><text x="612" y="386" text-anchor="end" class="s off">boot</text>
+     <text x="612" y="416" text-anchor="end">D7</text><text x="612" y="430" text-anchor="end" class="s">GPIO20</text>
+    </g>
+    <text x="640" y="154" class="n">5V: leave unconnected</text>
+    <path class="w v33" d="M720 524 H560 V440"/>
+    <path class="w gnd" d="M720 556 H520 V440"/>
+    <text x="640" y="516" text-anchor="middle" class="s" style="fill:var(--v33)">BAT+</text>
+    <text x="720" y="496" class="t">LiPo 503040 · 3.7 V</text>
+    <rect class="mod" x="720" y="504" width="200" height="66" rx="8"/>
+    <text x="732" y="528">+ red</text><text x="732" y="560">− black</text>
+    <text x="908" y="545" text-anchor="end" class="s" style="fill:var(--dim)">protected cell</text>
+
+    <text x="130" y="596" class="n">D0, D8, D9 are boot pins: leave them free. BAT+ / BAT− are pads on the XIAO's underside.</text>
+    <text x="130" y="616" class="n">The two BAT+ labels are the same net. Touch Menu and Info together to wake the board from sleep.</text>
+   </svg>

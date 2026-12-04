@@ -8,30 +8,38 @@ void PongGame::resetBall(int dirX) {
     vy_ = (random(0, 2) == 0 ? 1.2f : -1.2f);
 }
 
-void PongGame::begin(Adafruit_SSD1306& display) {
+void PongGame::reset() {
     playerY_ = (DISPLAY_HEIGHT - kPaddleH) / 2;
     aiY_ = playerY_;
     scoreP_ = 0;
     scoreAi_ = 0;
+    gameOver_ = false;
     resetBall(1);
+}
+
+void PongGame::begin(Adafruit_SSD1306& display) {
+    reset();
     display.clearDisplay();
     display.display();
 }
 
 void PongGame::update(Adafruit_SSD1306& display, const TouchState& touch, uint32_t) {
-    if (touch.left.pressed) {
-        playerY_ -= 3;
-    }
-    if (touch.right.pressed) {
-        playerY_ += 3;
-    }
-    if (touch.top.justPressed) {
-        scoreP_ = 0;
-        scoreAi_ = 0;
-        resetBall(1);
+    if (gameOver_) {
+        if (touch.anyJustPressed()) {
+            reset();
+        }
+        return;
     }
 
-    playerY_ = constrain(playerY_, 10, DISPLAY_HEIGHT - kPaddleH);
+    // Right pad = up, Left pad = down.
+    if (touch.right.pressed) {
+        playerY_ -= 3;
+    }
+    if (touch.left.pressed) {
+        playerY_ += 3;
+    }
+
+    playerY_ = constrain(playerY_, 10, kBottomY - kPaddleH);
 
     // Simple AI paddle
     const int aiCenter = aiY_ + kPaddleH / 2;
@@ -40,7 +48,7 @@ void PongGame::update(Adafruit_SSD1306& display, const TouchState& touch, uint32
     } else if (ballY_ > aiCenter + 2) {
         aiY_ += 2;
     }
-    aiY_ = constrain(aiY_, 10, DISPLAY_HEIGHT - kPaddleH);
+    aiY_ = constrain(aiY_, 10, kBottomY - kPaddleH);
 
     ballX_ += vx_;
     ballY_ += vy_;
@@ -48,8 +56,8 @@ void PongGame::update(Adafruit_SSD1306& display, const TouchState& touch, uint32
     if (ballY_ <= 10.0f) {
         ballY_ = 10.0f;
         vy_ = -vy_;
-    } else if (ballY_ >= DISPLAY_HEIGHT - 3.0f) {
-        ballY_ = DISPLAY_HEIGHT - 3.0f;
+    } else if (ballY_ >= kBottomY - 3.0f) {
+        ballY_ = kBottomY - 3.0f;
         vy_ = -vy_;
     }
 
@@ -76,6 +84,7 @@ void PongGame::update(Adafruit_SSD1306& display, const TouchState& touch, uint32
         scoreP_++;
         resetBall(-1);
     }
+    gameOver_ = (scoreP_ >= kWinScore || scoreAi_ >= kWinScore);
 
     display.clearDisplay();
     display.setTextSize(1);
@@ -85,13 +94,23 @@ void PongGame::update(Adafruit_SSD1306& display, const TouchState& touch, uint32
     display.print(F(" : "));
     display.print(scoreAi_);
     display.drawFastHLine(0, 9, DISPLAY_WIDTH, SSD1306_WHITE);
+    display.drawFastHLine(0, kBottomY, DISPLAY_WIDTH, SSD1306_WHITE);
 
-    for (int y = 11; y < DISPLAY_HEIGHT; y += 6) {
+    for (int y = 11; y < kBottomY - 1; y += 6) {
         display.drawFastVLine(DISPLAY_WIDTH / 2, y, 3, SSD1306_WHITE);
     }
 
     display.fillRect(4, playerY_, kPaddleW, kPaddleH, SSD1306_WHITE);
     display.fillRect(DISPLAY_WIDTH - 7, aiY_, kPaddleW, kPaddleH, SSD1306_WHITE);
     display.fillRect(static_cast<int>(ballX_), static_cast<int>(ballY_), 3, 3, SSD1306_WHITE);
+
+    if (gameOver_) {
+        display.fillRect(24, 22, 80, 22, SSD1306_BLACK);
+        display.drawRect(24, 22, 80, 22, SSD1306_WHITE);
+        display.setCursor(scoreP_ >= kWinScore ? 43 : 40, 26);
+        display.print(scoreP_ >= kWinScore ? F("YOU WIN") : F("YOU LOSE"));
+        display.setCursor(32, 35);
+        display.print(F("TAP TO PLAY"));
+    }
     display.display();
 }
