@@ -43,6 +43,9 @@ Game* const kGames[] = {
     &gSnake,
 };
 constexpr size_t kGameCount = sizeof(kGames) / sizeof(kGames[0]);
+// The menu lists the games, then a Reboot row.
+constexpr size_t kRebootItem = kGameCount;
+constexpr size_t kMenuItems  = kGameCount + 1;
 
 // Screens: the running game, the game menu (Menu pad), the info pages (Info pad).
 enum class Screen : uint8_t { Game, Menu, Info };
@@ -59,6 +62,8 @@ uint8_t  gInfoPage        = 0;
 uint32_t gInfoDrawnMs     = 0;
 uint32_t gLastFrameMs     = 0;
 uint32_t gLastActivityMs  = 0;
+uint8_t  gMenuTaps        = 0;   // quick Menu taps so far (escape from a running game)
+uint32_t gMenuTapMs       = 0;
 
 // ---------------------------------------------------------------- drawing ---
 
@@ -74,11 +79,11 @@ void drawHeader(const __FlashStringHelper* title, const char* right) {
 }
 
 void drawMenu() {
-    drawHeader(F("GAMES"), "L/R  MENU=ok");
+    drawHeader(F("MENU"), "L/R  MENU=ok");
     // Scroll window so the selection is always visible.
     const int first = constrain(static_cast<int>(gMenuSel) - kMenuRows + 1, 0,
-                                max(0, static_cast<int>(kGameCount) - kMenuRows));
-    for (int row = 0; row < kMenuRows && first + row < static_cast<int>(kGameCount); ++row) {
+                                max(0, static_cast<int>(kMenuItems) - kMenuRows));
+    for (int row = 0; row < kMenuRows && first + row < static_cast<int>(kMenuItems); ++row) {
         const size_t idx = first + row;
         const int y = kMenuTop + row * kMenuRowH;
         const bool sel = (idx == gMenuSel);
@@ -87,6 +92,10 @@ void drawMenu() {
         }
         gDisplay.setTextColor(sel ? SSD1306_BLACK : SSD1306_WHITE);
         gDisplay.setCursor(4, y);
+        if (idx == kRebootItem) {
+            gDisplay.print(F("Reboot"));
+            continue;
+        }
         gDisplay.print(kGames[idx]->label());
         if (idx == gActiveGameIdx) {
             gDisplay.setCursor(DISPLAY_WIDTH - 10, y);
@@ -113,7 +122,7 @@ void drawInfoBattery(uint32_t now) {
         gDisplay.setCursor(0, 16);
         gDisplay.print(F("No battery reading"));
         gDisplay.setCursor(0, 30);
-        gDisplay.print(F("Fit 2x200k divider:"));
+        gDisplay.print(F("Fit 2x220k divider:"));
         gDisplay.setCursor(0, 40);
         gDisplay.print(F("BAT+ -> D2 -> GND"));
     } else {
@@ -203,6 +212,57 @@ void startGame(size_t idx) {
     kGames[idx]->begin(gDisplay);
 }
 
+void drawRebooting() {
+    gDisplay.clearDisplay();
+    gDisplay.setTextSize(1);
+    gDisplay.setTextColor(SSD1306_WHITE);
+    gDisplay.setCursor(34, 28);
+    gDisplay.print(F("Rebooting..."));
+    gDisplay.display();
+}
+
+void reboot() {
+    Serial.println(F("[PWR] Reboot from menu"));
+    Serial.flush();
+    drawRebooting();
+    delay(300);
+    ESP.restart();  // gSavedGameIdx is in RTC memory, so the current game resumes
+}
+
+// ------------------------------------------------------------- dashboard ---
+
+void buildStatusJson(String& out) {
+    const uint32_t now = millis();
+    const char* screen = gScreen == Screen::Menu ? "menu" : gScreen == Screen::Info ? "info" : "game";
+    char buf[192];
+    snprintf(buf, sizeof(buf),
+             "{\"game\":%u,\"screen\":\"%s\",\"bat\":{\"ok\":%s,\"mv\":%u,\"pct\":%u},\"usb\":%s,"
+             "\"wifi_s\":%lu,\"up_s\":%lu,\"heap\":%lu,\"temp\":%d,",
+             static_cast<unsigned>(gActiveGameIdx), screen,
+             gBattery.valid() ? "true" : "false", gBattery.millivolts(), gBattery.percent(),
+             BatteryMonitor::usbHost() ? "true" : "false",
+             static_cast<unsigned long>(gOta.remainingMs(now) / 1000), static_cast<unsigned long>(now / 1000),
+             static_cast<unsigned long>(ESP.getFreeHeap()), static_cast<int>(temperatureRead()));
+    out = buf;
+    out += F("\"fw\":\"" __DATE__ " " __TIME__ "\",\"games\":[");
+    for (size_t i = 0; i < kGameCount; ++i) {
+        if (i) out += ',';
+        out += '"';
+        out += kGames[i]->label();  // plain ASCII labels, nothing to escape
+        out += '"';
+    }
+    out += F("]}");
+}
+
+bool selectGameFromWeb(size_t idx) {
+    if (idx >= kGameCount) {
+        return false;
+    }
+    startGame(idx);
+    gLastActivityMs = millis();
+    return true;
+}
+
 void openMenu() {
     gScreen = Screen::Menu;
     gMenuSel = gActiveGameIdx;
@@ -216,14 +276,19 @@ void openInfo(uint32_t now) {
 }
 
 void handleMenu() {
-    if (gTouch.left.justPressed) {
-        gMenuSel = (gMenuSel + kGameCount - 1) % kGameCount;
+    // Same rule as the games: Right = up, Left = down.
+    if (gTouch.right.justPressed) {
+        gMenuSel = (gMenuSel + kMenuItems - 1) % kMenuItems;
         drawMenu();
-    } else if (gTouch.right.justPressed) {
-        gMenuSel = (gMenuSel + 1) % kGameCount;
+    } else if (gTouch.left.justPressed) {
+        gMenuSel = (gMenuSel + 1) % kMenuItems;
         drawMenu();
     } else if (gTouch.menu.justPressed) {
-        startGame(gMenuSel);
+        if (gMenuSel == kRebootItem) {
+            reboot();
+        } else {
+            startGame(gMenuSel);
+        }
     } else if (gTouch.info.justPressed) {
         startGame(gActiveGameIdx);  // cancel: back to the current game
     }
@@ -244,6 +309,7 @@ void handleInfo(uint32_t now) {
 } // namespace
 
 void setup() {
+    PowerManager::confirmWakeOrSleep();  // after a pad wake: needs Menu+Info held, else back to sleep
     Serial.begin(115200);
     PowerManager::initLed();
 
@@ -268,6 +334,12 @@ void setup() {
     gBattery.begin();
     randomSeed(esp_random());
 
+    gOta.setDashboard({
+        buildStatusJson,
+        []() -> const uint8_t* { return gDisplay.getBuffer(); },
+        selectGameFromWeb,
+        drawRebooting,
+    });
     gOta.begin(millis());
 
     PowerManager::blinkLed(3, 25);
@@ -294,15 +366,25 @@ void loop() {
     }
 
     switch (gScreen) {
-    case Screen::Game:
-        if (gTouch.menu.justPressed) {
+    case Screen::Game: {
+        Game* const game = kGames[gActiveGameIdx];
+        // Mid-run the top pads are ignored, but MENU_ESCAPE_TAPS quick Menu taps still get out.
+        bool escape = false;
+        if (!game->topPadsEnabled() && gTouch.menu.justPressed) {
+            gMenuTaps = (gMenuTaps > 0 && now - gMenuTapMs <= MENU_ESCAPE_GAP_MS) ? gMenuTaps + 1 : 1;
+            gMenuTapMs = now;
+            escape = gMenuTaps >= MENU_ESCAPE_TAPS;
+        }
+        if (escape || (game->topPadsEnabled() && gTouch.menu.justPressed)) {
+            gMenuTaps = 0;
             openMenu();
-        } else if (gTouch.info.justPressed) {
+        } else if (game->topPadsEnabled() && gTouch.info.justPressed) {
             openInfo(now);
         } else {
-            kGames[gActiveGameIdx]->update(gDisplay, gTouch, now);
+            game->update(gDisplay, gTouch, now);
         }
         break;
+    }
     case Screen::Menu:
         handleMenu();
         break;

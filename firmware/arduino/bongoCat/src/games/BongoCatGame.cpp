@@ -10,11 +10,13 @@ void BongoCatGame::begin(Adafruit_SSD1306& display) {
     display.display();
 }
 
+// Frame codes in getPawBitmap(): 0 = paw up, 1 = paw down, 2 = paw down with impact lines.
+// A fresh tap shows the impact lines; after TAP_TIMEOUT_MS of holding they go away.
 uint8_t BongoCatGame::pawCode(const TouchChannel& ch, uint32_t nowMs) {
     if (!ch.pressed) {
         return 0;
     }
-    return (ch.heldMs(nowMs) > TAP_TIMEOUT_MS) ? 2 : 1;
+    return (ch.heldMs(nowMs) > TAP_TIMEOUT_MS) ? 1 : 2;
 }
 
 void BongoCatGame::update(Adafruit_SSD1306& display, const TouchState& touch, uint32_t nowMs) {

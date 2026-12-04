@@ -1,14 +1,25 @@
 #include "FlappyBirdGame.h"
+#include "../assets/flappy_sprites.h"
 #include "../config.h"
+
+namespace {
+
+bool overlaps(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
+    return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
+}
+
+} // namespace
 
 void FlappyBirdGame::reset() {
     birdY_ = 28.0f;
     velY_ = 0.0f;
     pipeX_ = DISPLAY_WIDTH + 10.0f;
-    gapTop_ = random(10, DISPLAY_HEIGHT - kGapH - 8);
+    gapTop_ = random(10 + kCapH, DISPLAY_HEIGHT - kGapH - 8);  // lip stays below the HUD line
     scoredPipe_ = false;
     score_ = 0;
     gameOver_ = false;
+    flapStartMs_ = 0;
+    groundX_ = 0.0f;
 }
 
 void FlappyBirdGame::begin(Adafruit_SSD1306& display) {
@@ -17,7 +28,7 @@ void FlappyBirdGame::begin(Adafruit_SSD1306& display) {
     display.display();
 }
 
-void FlappyBirdGame::update(Adafruit_SSD1306& display, const TouchState& touch, uint32_t) {
+void FlappyBirdGame::update(Adafruit_SSD1306& display, const TouchState& touch, uint32_t nowMs) {
     if (gameOver_) {
         if (touch.anyJustPressed()) {
             reset();
@@ -27,6 +38,7 @@ void FlappyBirdGame::update(Adafruit_SSD1306& display, const TouchState& touch, 
 
     if (touch.anyJustPressed()) {
         velY_ = -2.8f;
+        flapStartMs_ = nowMs;
     }
 
     velY_ += 0.25f;
@@ -36,9 +48,10 @@ void FlappyBirdGame::update(Adafruit_SSD1306& display, const TouchState& touch, 
     birdY_ += velY_;
 
     pipeX_ -= 1.8f;
+    groundX_ += 1.8f;
     if (pipeX_ + kPipeW < 0) {
         pipeX_ = DISPLAY_WIDTH + 4.0f;
-        gapTop_ = random(10, DISPLAY_HEIGHT - kGapH - 8);
+        gapTop_ = random(10 + kCapH, DISPLAY_HEIGHT - kGapH - 8);  // lip stays below the HUD line
         scoredPipe_ = false;
     }
 
@@ -53,13 +66,20 @@ void FlappyBirdGame::update(Adafruit_SSD1306& display, const TouchState& touch, 
     const int by = static_cast<int>(birdY_);
     const int px = static_cast<int>(pipeX_);
 
-    if (by < 8 || by + kBirdSize >= DISPLAY_HEIGHT) {
+    // Hitbox: the body (sprite rows 3-7, cols 1-11), not the wing tips.
+    const int hx = kBirdX + 1;
+    const int hy = by + 1;
+    const int hw = 10;
+    const int hh = 5;
+    const int gapBottom = gapTop_ + kGapH;
+    if (hy < 9 || hy + hh > kGroundY) {
         gameOver_ = true;
     }
-    if ((kBirdX + kBirdSize) > px && kBirdX < (px + kPipeW)) {
-        if (by < gapTop_ || (by + kBirdSize) > (gapTop_ + kGapH)) {
-            gameOver_ = true;
-        }
+    if (overlaps(hx, hy, hw, hh, px, 9, kPipeW, gapTop_ - 9) ||                              // top pipe
+        overlaps(hx, hy, hw, hh, px - kCapW, gapTop_ - kCapH, kPipeW + 2 * kCapW, kCapH) ||   // its lip
+        overlaps(hx, hy, hw, hh, px - kCapW, gapBottom, kPipeW + 2 * kCapW, kCapH) ||         // bottom lip
+        overlaps(hx, hy, hw, hh, px, gapBottom, kPipeW, kGroundY - gapBottom)) {              // bottom pipe
+        gameOver_ = true;
     }
 
     display.clearDisplay();
@@ -74,12 +94,29 @@ void FlappyBirdGame::update(Adafruit_SSD1306& display, const TouchState& touch, 
     display.print(score_);
     display.drawFastHLine(0, 8, DISPLAY_WIDTH, SSD1306_WHITE);
 
-    // Pipes
+    // Pipes with a lip at the gap
     display.fillRect(px, 9, kPipeW, gapTop_ - 9, SSD1306_WHITE);
-    display.fillRect(px, gapTop_ + kGapH, kPipeW, DISPLAY_HEIGHT - (gapTop_ + kGapH), SSD1306_WHITE);
+    display.fillRect(px - kCapW, gapTop_ - kCapH, kPipeW + 2 * kCapW, kCapH, SSD1306_WHITE);
+    display.fillRect(px - kCapW, gapBottom, kPipeW + 2 * kCapW, kCapH, SSD1306_WHITE);
+    display.fillRect(px, gapBottom, kPipeW, kGroundY - gapBottom, SSD1306_WHITE);
 
-    // Bird
-    display.fillRect(kBirdX, by, kBirdSize, kBirdSize, SSD1306_WHITE);
+    // Ground line with marks scrolling at pipe speed
+    display.drawFastHLine(0, kGroundY, DISPLAY_WIDTH, SSD1306_WHITE);
+    for (int x = -(static_cast<int>(groundX_) % 8); x < DISPLAY_WIDTH; x += 8) {
+        display.drawPixel(x + 2, kGroundY + 2, SSD1306_WHITE);
+        display.drawPixel(x + 3, kGroundY + 1, SSD1306_WHITE);
+    }
+
+    // Bird: a full wing beat after each tap, wing up while falling, level while rising.
+    const uint8_t* birdBmp;
+    const uint32_t sinceFlap = nowMs - flapStartMs_;
+    if (flapStartMs_ != 0 && sinceFlap < kFlapCycleMs) {
+        static const uint8_t* const kBeat[] = {FLAP_BIRD_DOWN, FLAP_BIRD_MID, FLAP_BIRD_UP, FLAP_BIRD_MID};
+        birdBmp = kBeat[sinceFlap / kFlapMs];
+    } else {
+        birdBmp = (velY_ > 0.5f) ? FLAP_BIRD_UP : FLAP_BIRD_MID;
+    }
+    display.drawBitmap(kBirdX, by + kSpriteDy, birdBmp, FLAP_BIRD_W, FLAP_BIRD_H, SSD1306_WHITE);
 
     if (gameOver_) {
         display.fillRect(24, 22, 80, 22, SSD1306_BLACK);

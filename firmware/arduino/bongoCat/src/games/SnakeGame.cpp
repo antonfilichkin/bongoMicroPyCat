@@ -96,11 +96,12 @@ void SnakeGame::update(Adafruit_SSD1306& display, const TouchState& touch, uint3
     display.print(best_);
     display.setCursor(104, 0);
     display.print(score_);
-    display.drawFastHLine(0, kHudH, DISPLAY_WIDTH, SSD1306_WHITE);
+    display.drawRect(0, kHudH, DISPLAY_WIDTH, DISPLAY_HEIGHT - kHudH, SSD1306_WHITE);
 
-    display.drawRect(food_.x * kCellSize, kHudH + food_.y * kCellSize, kCellSize, kCellSize, SSD1306_WHITE);
+    display.drawRect(kFieldX + food_.x * kCellSize, kFieldY + food_.y * kCellSize, kCellSize, kCellSize, SSD1306_WHITE);
     for (int i = 0; i < len_; ++i) {
-        display.fillRect(body_[i].x * kCellSize, kHudH + body_[i].y * kCellSize, kCellSize - 1, kCellSize - 1, SSD1306_WHITE);
+        display.fillRect(kFieldX + body_[i].x * kCellSize, kFieldY + body_[i].y * kCellSize,
+                         kCellSize - 1, kCellSize - 1, SSD1306_WHITE);
     }
 
     if (gameOver_) {

@@ -1,0 +1,46 @@
+#pragma once
+// Flappy Bird game sprites: 1-bit, rows MSB-first, padded to whole bytes (Adafruit drawBitmap format).
+// Generated from pixel art; each row's binary literal shows the pixels.
+#include <Arduino.h>
+
+constexpr int FLAP_BIRD_W = 12;
+constexpr int FLAP_BIRD_H = 10;
+
+const uint8_t FLAP_BIRD_UP[20] PROGMEM = {
+    0b01100000, 0b00000000,
+    0b01110000, 0b00000000,
+    0b00111100, 0b00000000,
+    0b00101111, 0b10100000,
+    0b01001111, 0b11100000,
+    0b01011111, 0b11110000,
+    0b01111111, 0b11100000,
+    0b00111111, 0b10000000,
+    0b00000000, 0b00000000,
+    0b00000000, 0b00000000,
+};
+
+const uint8_t FLAP_BIRD_MID[20] PROGMEM = {
+    0b00000000, 0b00000000,
+    0b00000000, 0b00000000,
+    0b00001111, 0b00000000,
+    0b00111111, 0b01000000,
+    0b01100111, 0b11100000,
+    0b10000111, 0b11110000,
+    0b01111111, 0b11100000,
+    0b00111111, 0b10000000,
+    0b00000000, 0b00000000,
+    0b00000000, 0b00000000,
+};
+
+const uint8_t FLAP_BIRD_DOWN[20] PROGMEM = {
+    0b00000000, 0b00000000,
+    0b00000000, 0b00000000,
+    0b00001111, 0b00000000,
+    0b00111111, 0b01000000,
+    0b01111111, 0b11000000,
+    0b01011111, 0b11110000,
+    0b01001111, 0b11100000,
+    0b00101111, 0b10000000,
+    0b00111100, 0b00000000,
+    0b00011000, 0b00000000,
+};
